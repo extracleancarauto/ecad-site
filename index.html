@@ -15,7 +15,66 @@
 <meta name="twitter:description" content="Premium mobile car detailing in Kingston, St. Andrew & Portmore. Not just a wash — a standard.">
 <meta name="twitter:image" content="https://ecadja.com/hero-detail.jpg">
 <title>Extra Clean Auto Detailing — Jamaica</title>
-<script>/* Breast Cancer Awareness Month: pink theme runs automatically in October only */(function(){try{if(new Date().getMonth()===9)document.documentElement.classList.add('pink');}catch(e){}})();</script>
+<script>/* ECAD Holiday Engine — one calendar, computed by rule (no yearly edits needed).
+   Themes follow JAMAICA time (UTC-5, no daylight saving), not the visitor's clock.
+   Preview any date: add ?hdate=2026-12-25 to the URL. ?hdate=off disables themes. */
+(function(){try{
+/* PROMO SLOTS — add a short offer per holiday; blank = hidden. Honour whatever you publish. */
+var PROMO={xmas:'',indep:'',easter:'',labour:'',heroes:''};
+var DAY=86400000;
+function U(y,m,d){return Date.UTC(y,m-1,d)}
+var n=new Date(Date.now()-5*3600000),T=U(n.getUTCFullYear(),n.getUTCMonth()+1,n.getUTCDate());
+var q=(location.search.match(/[?&]hdate=([^&]+)/)||[])[1];
+if(q){if(q==='off')return;var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(q);if(m)T=U(+m[1],+m[2],+m[3]);}
+var Y=new Date(T).getUTCFullYear();
+function dow(t){return new Date(t).getUTCDay()}
+var WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function ord(k){var s=['th','st','nd','rd'],v=k%100;return k+(s[(v-20)%10]||s[v]||s[0])}
+function easter(y){var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,mm=Math.floor((a+11*h+22*l)/451),z=h+l-7*mm+114;return U(y,Math.floor(z/31),z%31+1)}
+function labour(y){var t=U(y,5,23),w=dow(t);return w===6?t+2*DAY:(w===0?t+DAY:t)}
+function heroes(y){var t=U(y,10,1);return t+((1-dow(t)+7)%7)*DAY+14*DAY}
+function build(y){
+ var E=easter(y),L=labour(y),H=heroes(y);
+ return [
+ {id:'bcam',name:'Breast Cancer Awareness Month',full:1,pri:1,pal:'h-pink',a:U(y,10,1),b:U(y,10,31),icon:'ribbon',
+  say:function(){return{g:'October is Breast Cancer Awareness Month.',t:' Early detection saves lives — check yourself, and check on the women you love.',c:''}}},
+ {id:'heroes',name:"National Heroes' Day",pri:5,a:H-4*DAY,b:H,icon:'diamond',
+  say:function(t){return t===H?{g:"Happy National Heroes' Day.",t:' We honour the women and men who shaped this nation.',c:''}:{g:"National Heroes' Day is Monday.",t:' Honouring the women and men who shaped this nation.',c:'Book your detail'}}},
+ {id:'xmas',name:'Christmas & New Year',full:1,pri:4,pal:'h-xmas',a:U(y,12,1),b:U(y+1,1,2),icon:'star',
+  say:function(t){var c=U(y,12,25);
+   if(t<U(y,12,18))return{g:'Christmas is coming.',t:' Give the car the season it deserves.',c:'Book your pre-Christmas detail'};
+   if(t<c)return{g:'Christmas week.',t:' Arrive for the holidays in a spotless car.',c:'Book before Christmas'};
+   if(t===c)return{g:'Merry Christmas, Jamaica.',t:' Glory to God in the highest — from the ECAD family to yours.',c:''};
+   if(t<U(y+1,1,1))return{g:'Happy holidays.',t:' Finish the year clean and start the next one right.',c:'Book your detail'};
+   return{g:'Happy New Year, Jamaica.',t:' A new year, a higher standard.',c:'Book your detail'}}},
+ {id:'indep',name:'Emancipation & Independence',full:1,pri:4,pal:'h-indep',a:U(y,7,28),b:U(y,8,7),icon:'flag',
+  say:function(t){
+   if(t<U(y,8,1))return{g:'Emancipation Day is August 1.',t:' Honouring the freedom our ancestors won.',c:'Book your detail'};
+   if(t<U(y,8,4))return{g:'Happy Emancipation Day.',t:' We honour the freedom our ancestors won.',c:'Book your detail'};
+   if(t<U(y,8,6))return{g:'Independence Day is August 6.',t:' Happy '+ord(y-1962)+' birthday, Jamaica.',c:'Book your detail'};
+   return{g:'Happy '+ord(y-1962)+' Independence, Jamaica.',t:' Out of many, one people.',c:''}}},
+ {id:'easter',name:'Easter',pri:5,a:E-4*DAY,b:E+DAY,icon:'cross',
+  say:function(t){
+   if(t<E-2*DAY)return{g:'Easter weekend is coming.',t:' Make the journey in a clean car.',c:'Book your detail'};
+   if(t===E-2*DAY)return{g:'Good Friday.',t:' A day to remember the cross.',c:''};
+   if(t===E-DAY)return{g:'Blessed Easter weekend.',t:' Rest, reflect and rejoice.',c:''};
+   if(t===E)return{g:'He is risen.',t:' Happy Easter, Jamaica.',c:''};
+   return{g:'Happy Easter Monday.',t:' Back to it, with a standard worth keeping.',c:'Book your detail'}}},
+ {id:'labour',name:'Labour Day',pri:5,a:L-3*DAY,b:L,icon:'diamond',
+  say:function(t){return t===L?{g:'Happy Labour Day, Jamaica.',t:' Honouring the hands that keep this country working.',c:''}:{g:'Labour Day is '+WD[dow(L)]+'.',t:' Honouring the hands that keep this country working.',c:'Book your detail'}}}
+ ];
+}
+var act=[];
+[Y-1,Y].forEach(function(y){build(y).forEach(function(e){if(T>=e.a&&T<=e.b)act.push(e)})});
+if(!act.length)return;
+var pal=null,ban=act[0];
+act.forEach(function(e){if(e.full&&(!pal||e.pri>pal.pri))pal=e;if(e.pri>ban.pri)ban=e});
+var h=document.documentElement;
+if(pal)h.classList.add(pal.pal);
+h.classList.add('hol-on','h-b-'+ban.id);
+var s=ban.say(T);
+window.ECAD_HOLIDAY={id:ban.id,name:ban.name,g:s.g,t:s.t,c:s.c,promo:PROMO[ban.id]||'',icon:ban.icon};
+}catch(e){}})();</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <link rel="icon" type="image/x-icon" href="https://ecadja.com/favicon.ico">
@@ -152,14 +211,28 @@ header{position:sticky;top:0;z-index:30;background:rgba(10,10,10,.86);backdrop-f
 /* bold section titles 01-04 */
 #packages .sh h2,#interior .sh h2,#addons .sh h2,#fleet .sh h2{font-weight:600}
 
-/* Breast Cancer Awareness Month — pink replaces navy (applied only in October) */
-html.pink{--navy:#4d1733;--navy-d:#2d0d1e;--navy-x:#160610;--navy-rgb:77,23,51;--pink:#f29bbd}
-.aware{display:none}
-html.pink .aware{display:flex}
-.aware{align-items:center;justify-content:center;gap:12px;padding:11px 20px;background:linear-gradient(90deg,var(--navy-x),var(--navy-d) 50%,var(--navy-x));border-bottom:1px solid rgba(242,155,189,.25);font-size:12.5px;color:var(--silver-l);text-align:center}
-.aware svg{flex:0 0 auto;width:18px;height:24px}
-.aware b{font-weight:500;color:var(--pink)}
-html.pink .stage{min-height:calc(100vh - var(--nav) - 80px)}
+/* ECAD Holiday Engine — palettes (full tier). Classes are set automatically by the head script. */
+html.h-pink{--navy:#4d1733;--navy-d:#2d0d1e;--navy-x:#160610;--navy-rgb:77,23,51}
+html.h-xmas{--navy:#123d2c;--navy-d:#0b2a1e;--navy-x:#051710;--navy-rgb:18,61,44}
+html.h-indep{--navy:#0a3b1d;--navy-d:#062812;--navy-x:#031409;--navy-rgb:10,59,29;--gold:#fed100;--gold-l:#ffdf4d;--gold-b:rgba(254,209,0,.38)}
+/* banner accents (every holiday) */
+html.h-b-bcam{--hacc:#f29bbd;--hline:rgba(242,155,189,.25)}
+html.h-b-xmas{--hacc:#ff9d94;--hline:rgba(255,157,148,.3)}
+html.h-b-indep{--hacc:#fed100;--hline:rgba(254,209,0,.32)}
+html.h-b-easter{--hacc:#cdbbff;--hline:rgba(205,187,255,.28)}
+html.h-b-labour{--hacc:#f0cc78;--hline:rgba(240,204,120,.28)}
+html.h-b-heroes{--hacc:#6fcf9b;--hline:rgba(111,207,155,.28)}
+.hbar{display:none}
+html.hol-on .hbar{display:flex}
+.hbar{align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 12px;padding:11px 20px;background:linear-gradient(90deg,var(--navy-x),var(--navy-d) 50%,var(--navy-x));border-bottom:1px solid var(--hline,var(--line));font-size:12.5px;color:var(--silver-l);text-align:center}
+.hbar .hico{display:inline-flex;flex:0 0 auto;color:var(--hacc,var(--gold))}
+.hbar .hico svg{width:18px;height:24px}
+.hbar b{font-weight:500;color:var(--hacc,var(--gold))}
+.hbar .hpromo{border:1px solid var(--hline,var(--line-2));border-radius:999px;padding:2px 12px;font-size:11.5px;color:var(--silver-l)}
+.hbar .hcta{color:var(--hacc,var(--gold));font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:500;white-space:nowrap;border-bottom:1px solid currentColor;padding-bottom:1px}
+.hbar .hpromo:empty,.hbar .hcta:empty{display:none}
+html.hol-on .stage{min-height:calc(100vh - var(--nav) - 80px)}
+@media (max-width:640px){.hbar{padding:10px 14px;font-size:12px}}
 /* claims + notices */
 .claims{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
 .claims div{padding:20px 22px;border-right:1px solid var(--line);font-size:12px;color:var(--muted)}
@@ -467,10 +540,18 @@ footer{border-top:1px solid var(--line);background:var(--black)}
 
 <!-- ═════════ SHOWCASE ═════════ -->
 <main id="top">
-<div class="aware" role="note" aria-label="Breast Cancer Awareness Month">
-  <svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 3c-3 0-5 2.2-5 5 0 2.3 1.4 4.6 3.1 7.2L4 27l3.4 1.6 5-8.6 5 8.6L20.8 27l-6.1-11.8C16.4 12.6 17 10.3 17 8c0-2.8-2-5-5-5zm0 3c1.2 0 2 .9 2 2.1 0 1.4-.8 3-2 4.9-1.2-1.9-2-3.5-2-4.9C10 6.9 10.8 6 12 6z" fill="#f29bbd"/></svg>
-  <span><b>October is Breast Cancer Awareness Month.</b> Early detection saves lives — check yourself, and check on the women you love.</span>
+<div class="hbar" id="holiday-banner" role="note">
+  <span class="hico" aria-hidden="true"></span>
+  <span class="htxt"><b class="hg"></b><span class="ht"></span></span>
+  <span class="hpromo"></span>
+  <a class="hcta" href="https://ecadja.com/loading?dest=/book&label=Preparing%20your%20booking&sub=One%20moment%E2%80%A6&ms=1100"></a>
 </div>
+<script>(function(){try{var H=window.ECAD_HOLIDAY;if(!H)return;var b=document.getElementById('holiday-banner');
+var I={ribbon:'<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 3c-3 0-5 2.2-5 5 0 2.3 1.4 4.6 3.1 7.2L4 27l3.4 1.6 5-8.6 5 8.6L20.8 27l-6.1-11.8C16.4 12.6 17 10.3 17 8c0-2.8-2-5-5-5zm0 3c1.2 0 2 .9 2 2.1 0 1.4-.8 3-2 4.9-1.2-1.9-2-3.5-2-4.9C10 6.9 10.8 6 12 6z" fill="currentColor"/></svg>',star:'<svg viewBox="0 0 24 32" aria-hidden="true"><polygon points="12.00,6.00 14.47,12.60 21.51,12.91 15.99,17.30 17.88,24.09 12.00,20.20 6.12,24.09 8.01,17.30 2.49,12.91 9.53,12.60" fill="currentColor"/></svg>',flag:'<svg viewBox="0 0 24 32" aria-hidden="true"><polygon points="0,10 24,10 12,16" fill="#009b3a"/><polygon points="0,22 24,22 12,16" fill="#009b3a"/><polygon points="0,10 0,22 12,16" fill="#000"/><polygon points="24,10 24,22 12,16" fill="#000"/><path d="M0 10L24 22M24 10L0 22" stroke="#fed100" stroke-width="2.4"/><rect x=".5" y="10.5" width="23" height="11" fill="none" stroke="rgba(255,255,255,.3)"/></svg>',cross:'<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M10 4h4v7h6v4h-6v13h-4V15H4v-4h6z" fill="currentColor"/></svg>',diamond:'<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 6l7 10-7 10-7-10z" fill="currentColor"/></svg>'};
+b.setAttribute('aria-label',H.name);b.querySelector('.hico').innerHTML=I[H.icon]||'';
+b.querySelector('.hg').textContent=H.g;b.querySelector('.ht').textContent=H.t;
+b.querySelector('.hpromo').textContent=H.promo;b.querySelector('.hcta').textContent=H.c;
+}catch(e){}})();</script>
 <section class="stage hero" aria-label="Find your detail">
   <div class="left" aria-roledescription="carousel">
     <div class="cls" role="group" aria-label="Vehicle class">
