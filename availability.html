@@ -201,6 +201,13 @@ body{overflow-x:hidden}
       <div id="upcoming-list"><div style="font-size:12px;color:var(--dim)">Loading...</div></div>
     </div>
 
+    <!-- SCHEDULE GENERATOR (admin only) -->
+    <div class="upcoming" id="gen-card" style="display:none">
+      <div class="upcoming-title">Schedule Generator — 3 On / 3 Off</div>
+      <div id="gen-status" style="font-size:12px;color:var(--dim);margin-bottom:14px;line-height:1.6"></div>
+      <button class="btn sm" id="gen-btn" onclick="generateNextYear()">Generate Next Year</button>
+    </div>
+
     <!-- LEGEND -->
     <div class="legend">
       <div class="leg-item"><div class="leg-dot available"></div>Available</div>
@@ -394,6 +401,7 @@ async function init() {
   renderCalendar();
   renderUpcoming();
   renderBanner();
+  updateGenCard();
 }
 
 async function loadBookingCounts() {
@@ -576,6 +584,78 @@ function renderBanner() {
     const dates = next.filter(d => d.status === 'available').map(d => fmtDate(d.date));
     bannerEl.textContent = 'Now booking: ' + dates.join(', ') + ' — limited slots available';
   }
+}
+
+// ── SCHEDULE GENERATOR (3 days on / 3 days off) ───────────────────
+// The off-day cycle repeats every 6 days. CYCLE_ANCHOR is the first off day of
+// any block in the cycle (2026-01-03; every 2026 and 2027 block lines up with it).
+// If the shift rotation ever changes permanently, move this to the new first off day.
+const CYCLE_ANCHOR_UTC = Date.UTC(2026, 0, 3);
+
+function nextGenYear() {
+  const years = Object.keys(availData).map(d => parseInt(d.slice(0, 4), 10)).filter(Boolean);
+  return (years.length ? Math.max(...years) : new Date().getFullYear() - 1) + 1;
+}
+
+function buildYearRows(year) {
+  const rows = [];
+  for (let m = 0; m < 12; m++) {
+    const dim = new Date(year, m + 1, 0).getDate();
+    for (let d = 1; d <= dim; d++) {
+      const diff = Math.round((Date.UTC(year, m, d) - CYCLE_ANCHOR_UTC) / 86400000);
+      if (((diff % 6) + 6) % 6 >= 3) continue; // work day — no row
+      const ds = year + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      if (!availData[ds]) rows.push({ date: ds, status: 'available' });
+    }
+  }
+  return rows;
+}
+
+function updateGenCard() {
+  const card = document.getElementById('gen-card');
+  if (!card) return;
+  if (currentRole !== 'admin') { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  const dates = Object.keys(availData).sort();
+  const last = dates.length ? dates[dates.length - 1] : null;
+  const year = nextGenYear();
+  document.getElementById('gen-status').textContent = last
+    ? 'Calendar currently runs through ' + new Date(last + 'T00:00:00').toLocaleDateString('en-JM', { month: 'long', day: 'numeric', year: 'numeric' }) + '. Generating continues the 3-on / 3-off cycle into ' + year + '.'
+    : 'No availability found yet.';
+  document.getElementById('gen-btn').textContent = 'Generate ' + year;
+}
+
+async function generateNextYear() {
+  if (currentRole !== 'admin') return;
+  const year = nextGenYear();
+  const rows = buildYearRows(year);
+  if (!rows.length) { alert('Nothing to add — ' + year + ' is already filled in.'); return; }
+
+  const fmt = ds => new Date(ds + 'T00:00:00').toLocaleDateString('en-JM', { weekday: 'short', month: 'short', day: 'numeric' });
+  // First contiguous run of new days (may be a 1–2 day spill-over from the previous year's last block)
+  let runEnd = 0;
+  while (runEnd + 1 < rows.length &&
+         new Date(rows[runEnd + 1].date + 'T00:00:00') - new Date(rows[runEnd].date + 'T00:00:00') === 86400000) runEnd++;
+  const msg = 'Add ' + rows.length + ' open days for ' + year + '?\n\n' +
+    'First open block: ' + fmt(rows[0].date) + (runEnd ? ' – ' + fmt(rows[runEnd].date) : '') + '\n' +
+    'Last open day: ' + fmt(rows[rows.length - 1].date) + '\n\n' +
+    'Check the first block lines up with your actual shift roster before confirming.';
+  if (!confirm(msg)) return;
+
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true; btn.textContent = 'Adding…';
+  const { error } = await db.from('availability').insert(rows);
+  btn.disabled = false;
+  if (error) {
+    alert('Could not add ' + year + ': ' + error.message);
+    updateGenCard();
+    return;
+  }
+  await loadAvailability();
+  renderCalendar();
+  renderUpcoming();
+  renderBanner();
+  updateGenCard();
 }
 
 // ── DAY PANEL ─────────────────────────────────────────────────────
