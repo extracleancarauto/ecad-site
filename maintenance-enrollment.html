@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="session-guard.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -380,10 +381,11 @@ const EJS_KEY = 'b3LqB5Gho1tr958F5';
 const USER_EMAIL = { hyperion: 'hyperion@ecadja.com', axion: 'axion@ecadja.com' };
 
 const { createClient } = window.supabase;
-const db = createClient(SB_URL, SB_KEY);
+const db = createClient(SB_URL, SB_KEY, window.ECAD_AUTH);
 emailjs.init(EJS_KEY);
 
 window.addEventListener('DOMContentLoaded', async () => {
+  await ecadSessionGuard(db); // 3-min idle logout + session ends when the window closes
   const { data: { session } } = await db.auth.getSession();
   if (!session) return;
   document.getElementById('login').style.display = 'none';

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ECAD — Operations Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="session-guard.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiBmaWxsPSIjMGEwYTBhIiByeD0iNiIvPgogIDx0ZXh0IHg9IjQiIHk9IjI0IiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zaXplPSIyMCIgZm9udC13ZWlnaHQ9ImJvbGQiIGZpbGw9IiNiOGM4ZDYiPkVDPC90ZXh0Pgo8L3N2Zz4=">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2122,12 +2123,13 @@ const SB_KEY = 'sb_publishable_X0ondV6wpIgPzEQCoA2hWw_egVUDRxI';
 const USER_EMAIL = { 'Hyperion': 'hyperion@ecadja.com', 'Axion': 'axion@ecadja.com' };
 
 const { createClient } = supabase;
-const db = createClient(SB_URL, SB_KEY);
+const db = createClient(SB_URL, SB_KEY, window.ECAD_AUTH);
 let activeUser = null;
 let sidebarOpen = false;
 
 // Restore an existing signed-in session on reload, instead of forcing re-login every visit.
 window.addEventListener('DOMContentLoaded', async () => {
+  await ecadSessionGuard(db); // 3-min idle logout + session ends when the window closes
   const { data: { session } } = await db.auth.getSession();
   if (!session) return;
   activeUser = Object.keys(USER_EMAIL).find(u => USER_EMAIL[u] === session.user.email) || 'Admin';
